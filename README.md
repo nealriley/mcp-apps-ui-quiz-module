@@ -7,6 +7,8 @@ A five-question quiz that runs inside AI apps such as ChatGPT, built as an [MCP 
 3. After question 5, the panel calls `submit_quiz`. It checks the answers and returns a score, a verdict and an insight that depend on what was answered.
 4. The result goes into the conversation's context, so the user can ask the assistant about it.
 
+**Live:** `https://mcp-apps-ui-quiz-module.vercel.app/mcp` (Vercel, team `nealriley's projects`)
+
 It serves MCP `2026-07-28` and older 2025-era clients, and follows the stable MCP Apps spec (`2026-01-26`).
 
 ## Where things are
@@ -62,5 +64,5 @@ MCP_URL=https://example.com/mcp npx vitest run tests/endpoint.test.ts
 ## Deploy
 
 ```bash
-npx vercel deploy --prod
+npx vercel deploy --prod --scope nealrileys-projects
 ```
