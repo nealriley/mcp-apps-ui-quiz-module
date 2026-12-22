@@ -22,7 +22,7 @@ export const QUESTIONS: Question[] = [
     fact: "A group of flamingos is a flamboyance.",
     options: [
       { id: "a", text: "A leg shortage", trait: "chaos", quip: "You counted a flock of flamingos and reported half the legs missing." },
-      { id: "b", text: "A stand", trait: "plausible", quip: "“A stand” of flamingos is so reasonable that it's a shame flamingos aren't." },
+      { id: "b", text: "A blush", trait: "plausible", quip: "“A blush” of flamingos is such a good name that someone should tell the flamingos." },
       { id: "c", text: "A flamboyance", correct: true },
       { id: "d", text: "A pink-slip committee", trait: "corporate", quip: "You believe flamingos are empowered to make redundancies." },
     ],
