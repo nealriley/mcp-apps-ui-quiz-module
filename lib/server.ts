@@ -4,7 +4,7 @@ import { z } from "zod";
 import { VIEW_HTML } from "./generated/view";
 import { CRACKER_NAMES, CRACKERS } from "./crackers";
 import { questionMasterGuide } from "./guide";
-import { EXAM, publicQuiz, type Quiz } from "./quiz";
+import { EXAM, publicQuiz, type PublicQuiz, type Quiz } from "./quiz";
 import { scoreQuiz, SubmissionError } from "./score";
 import { checkCards, DIFFICULTIES, MAX_ROUND, MIN_ROUND, scoreRound, type Deck } from "./specialist";
 
@@ -91,12 +91,19 @@ const panelMeta = (invoking: string, invoked: string) => ({
   "openai/toolInvocation/invoked": invoked,
 });
 
-const opened = (quiz: Quiz) => ({
-  structuredContent: publicQuiz(quiz),
-  content: say(
-    `"${quiz.title}" is open in its panel. Let the user answer there: do not repeat the questions, hint at answers or submit for them. Only if you know that no panel can be shown, ask the questions one at a time in chat, then call submit_quiz.`,
-  ),
-});
+/** The questions are repeated as text because some apps do not pass structured data to the model. */
+const asText = ({ quizId, questions }: PublicQuiz) =>
+  [`quizId: ${quizId}`, ...questions.map((q) => `${q.id}. ${q.prompt}\n${q.options.map((o) => `  ${o.id}) ${o.text}`).join("\n")}`)].join("\n");
+
+const opened = (quiz: Quiz) => {
+  const shown = publicQuiz(quiz);
+  return {
+    structuredContent: shown,
+    content: say(
+      `"${quiz.title}" is open in its panel. Let the user answer there: do not repeat the questions, hint at answers or submit for them. Only if you know that no panel can be shown, ask these questions one at a time in chat, then call submit_quiz.\n\n${asText(shown)}`,
+    ),
+  };
+};
 
 export function registerTools(server: McpServer) {
   registerQuizzes(server);

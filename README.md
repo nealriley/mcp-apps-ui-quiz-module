@@ -25,6 +25,28 @@ There is no sign-in, no database and no AI model on the server. The AI app you c
 
 If you connected it before Christmas Crackers was released, refresh the plugin to get the new tools.
 
+## Install the commands
+
+The [`christmas` plugin](plugins/christmas) connects the MCP server and adds two commands, so you can start by name. Neither needs a separate MCP setup.
+
+**Claude Code**
+
+```bash
+claude plugin marketplace add nealriley/mcp-apps-ui-quiz-module
+claude plugin install christmas@christmas-crackers
+```
+
+Then type `/christmas:cracker` or `/christmas:specialist-subject biscuits`. A terminal has no panels, so the quiz runs as text.
+
+**ChatGPT desktop app and Codex**
+
+```bash
+codex plugin marketplace add nealriley/mcp-apps-ui-quiz-module
+codex plugin add christmas@christmas-crackers
+```
+
+Restart the app and start a new chat. In ChatGPT, type `@` and choose Christmas Crackers or one of its skills. In Codex, type `$`.
+
 ## How Specialist Subject works
 
 ```mermaid
@@ -127,10 +149,24 @@ A Next.js route using [`mcp-handler`](https://www.npmjs.com/package/mcp-handler)
 
 `npm run build` bundles `view/` into one HTML file with Vite, turns that into a module (`lib/generated/view.ts`), then builds Next.js. The generated file is not in Git: run `npm run build:view` before type-checking a fresh copy.
 
+### Plugin: [`plugins/christmas/`](plugins/christmas)
+
+| File | Read by | Contents |
+| --- | --- | --- |
+| `skills/*/SKILL.md` | Both | The two commands |
+| `.mcp.json` | Both | The live server's address |
+| `.claude-plugin/plugin.json` | Claude Code | Name and description |
+| `.codex-plugin/plugin.json` | ChatGPT and Codex | The same, plus how it looks in the app |
+
+The skills only say which tool to call. The jokes, rules and question master's brief stay on the server, so changing those needs a deploy but no reinstall. After changing the plugin itself, raise `version` in both `plugin.json` files.
+
+The repository is also its own plugin marketplace, listed in [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json) for Claude Code and [`.agents/plugins/marketplace.json`](.agents/plugins/marketplace.json) for OpenAI.
+
 ### Tests: [`tests/`](tests)
 
 - `score.test.ts`: every quiz has a sound answer key, and every score and insight works.
 - `specialist.test.ts`: marking, question checks and verdicts.
+- `plugin.test.ts`: the plugin files agree with each other and with the server.
 - `endpoint.test.ts`: a real MCP client uses every tool, with both the current and the older protocol.
 
 ## Run it locally

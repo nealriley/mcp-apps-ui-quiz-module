@@ -1,0 +1,14 @@
+{
+  "name": "christmas-crackers",
+  "description": "Christmas Crackers and Specialist Subject for your AI app",
+  "owner": {
+    "name": "nealriley"
+  },
+  "plugins": [
+    {
+      "name": "christmas",
+      "source": "./plugins/christmas",
+      "description": "Pull a Christmas cracker, or build a quiz on your specialist subject"
+    }
+  ]
+}

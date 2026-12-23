@@ -1,0 +1,31 @@
+{
+  "name": "christmas",
+  "version": "1.0.0",
+  "description": "Pull a Christmas cracker, or build a quiz on your specialist subject",
+  "author": {
+    "name": "nealriley",
+    "url": "https://github.com/nealriley"
+  },
+  "homepage": "https://mcp-apps-ui-quiz-module.vercel.app",
+  "repository": "https://github.com/nealriley/mcp-apps-ui-quiz-module",
+  "keywords": [
+    "christmas",
+    "quiz",
+    "games"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Christmas Crackers",
+    "shortDescription": "Pull a Christmas cracker, or build a quiz on your specialist subject",
+    "longDescription": "Traditional British cracker jokes with a paper hat for your score, and Specialist Subject: a quiz the assistant writes with you for anyone at the table to play.",
+    "developerName": "nealriley",
+    "category": "Entertainment",
+    "websiteURL": "https://mcp-apps-ui-quiz-module.vercel.app",
+    "defaultPrompt": [
+      "Pull a cracker",
+      "My specialist subject is British biscuits"
+    ],
+    "brandColor": "#B3202C"
+  }
+}

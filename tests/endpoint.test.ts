@@ -69,6 +69,8 @@ describe.each([
     const pulled = await client.callTool({ name: "pull_cracker", arguments: { cracker: "grotto" } });
     const quiz = pulled.structuredContent as PublicQuiz;
     expect(quiz).toMatchObject({ kind: "quiz", cracker: "grotto" });
+    const [{ text }] = pulled.content as { text: string }[];
+    for (const q of quiz.questions) for (const o of q.options) expect(text).toContain(`${o.id}) ${o.text}`);
     expect(JSON.stringify(pulled)).not.toMatch(/"(correct|trait|quip|fact)"/);
     const answers = quiz.questions.map((q) => ({ questionId: q.id, optionId: "a" }));
     const done = await client.callTool({ name: "submit_quiz", arguments: { quizId: quiz.quizId, answers } });

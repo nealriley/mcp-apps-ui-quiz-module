@@ -1,0 +1,17 @@
+{
+  "name": "christmas",
+  "version": "1.0.0",
+  "description": "Pull a Christmas cracker, or build a quiz on your specialist subject",
+  "author": {
+    "name": "nealriley",
+    "url": "https://github.com/nealriley"
+  },
+  "homepage": "https://mcp-apps-ui-quiz-module.vercel.app",
+  "repository": "https://github.com/nealriley/mcp-apps-ui-quiz-module",
+  "keywords": [
+    "christmas",
+    "quiz",
+    "games"
+  ],
+  "displayName": "Christmas Crackers"
+}

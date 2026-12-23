@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "crackers": {
+      "type": "http",
+      "url": "https://mcp-apps-ui-quiz-module.vercel.app/mcp"
+    }
+  }
+}
