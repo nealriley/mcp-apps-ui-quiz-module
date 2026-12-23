@@ -1,5 +1,5 @@
 /**
- * All quiz content lives here. To change the quiz, edit this file.
+ * The shape of a quiz, and the original exam. The Christmas ones are in crackers.ts.
  * `correct`, `trait` and `quip` are the answer key: they must never leave the
  * server before submission. Send `publicQuiz()` to clients instead.
  */
@@ -12,10 +12,21 @@ type Option = { id: string; text: string } & (
 
 export type Question = { id: string; prompt: string; fact: string; options: Option[] };
 
-export const QUIZ_ID = "questionable-knowledge-v1";
-export const QUIZ_TITLE = "The Questionable Knowledge Exam";
+export type Quiz = {
+  id: string;
+  title: string;
+  /** Set only for crackers. */
+  cracker?: string;
+  questions: Question[];
+  /** For scores of 0 to 1, 2 to 3, 4, and 5. */
+  verdicts: [string, string, string, string];
+  /** Chosen by the most common trait among the wrong answers. */
+  insights: Record<Trait, string>;
+  oneSlip: string;
+  perfect: string;
+};
 
-export const QUESTIONS: Question[] = [
+const QUESTIONS: Question[] = [
   {
     id: "q1",
     prompt: "What is a group of flamingos called?",
@@ -73,17 +84,36 @@ export const QUESTIONS: Question[] = [
   },
 ];
 
+export const EXAM: Quiz = {
+  id: "questionable-knowledge-v1",
+  title: "The Questionable Knowledge Exam",
+  questions: QUESTIONS,
+  verdicts: ["Proudly Unburdened by Facts", "Confidently Half Right", "Nearly Insufferable", "Suspiciously Well Informed"],
+  insights: {
+    plausible: "Your mistakes were all too sensible. You keep assuming the world is run by reasonable people.",
+    corporate: "You see the natural world as a company with poor governance. Please take some leave.",
+    chaos: "Given a choice, you pick the answer that would cause the most paperwork.",
+  },
+  oneSlip: "One slip, and it was a telling one.",
+  perfect: "You know about cube-shaped poo and the legal rights of guinea pigs. Nobody will ever thank you for this.",
+};
+
 export type PublicQuiz = {
+  kind: "quiz";
   quizId: string;
   title: string;
+  cracker?: string;
   questions: { id: string; prompt: string; options: { id: string; text: string }[] }[];
 };
 
-export function publicQuiz(): PublicQuiz {
+/** Copies only what a player may see. */
+export function publicQuiz(quiz: Quiz): PublicQuiz {
   return {
-    quizId: QUIZ_ID,
-    title: QUIZ_TITLE,
-    questions: QUESTIONS.map(({ id, prompt, options }) => ({
+    kind: "quiz",
+    quizId: quiz.id,
+    title: quiz.title,
+    ...(quiz.cracker && { cracker: quiz.cracker }),
+    questions: quiz.questions.map(({ id, prompt, options }) => ({
       id,
       prompt,
       options: options.map(({ id, text }) => ({ id, text })),

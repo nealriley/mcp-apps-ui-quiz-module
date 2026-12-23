@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
-  title: "The Questionable Knowledge Exam",
-  description: "A five-question quiz that runs inside AI apps as an MCP App.",
+  title: "Christmas Crackers",
+  description: "Cracker jokes and a quiz on your specialist subject, inside your AI app.",
 };
 
 export default function Layout({ children }: { children: ReactNode }) {

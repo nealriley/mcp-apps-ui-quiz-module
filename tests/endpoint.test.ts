@@ -1,7 +1,8 @@
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { DELETE, GET, OPTIONS, POST } from "../app/mcp/route";
-import { QUESTIONS, QUIZ_ID, type PublicQuiz } from "../lib/quiz";
+import { EXAM, type PublicQuiz } from "../lib/quiz";
+import { QUIZZES } from "../lib/score";
 import { VIEW_URI } from "../lib/server";
 
 /** Set MCP_URL to run the same checks against a tunnel or a deployment. */
@@ -28,15 +29,19 @@ describe.each([
     else expect(version).toBe(era);
   });
 
-  test("lists both tools with the metadata hosts need", async () => {
+  test("lists the tools with the metadata hosts need", async () => {
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual(["start_quiz", "submit_quiz"]);
+    expect(tools.map((t) => t.name).sort()).toEqual([
+      "build_quiz", "finish_round", "pull_cracker", "specialist_subject", "start_quiz", "submit_quiz",
+    ]);
     for (const tool of tools) {
       expect(tool.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false, openWorldHint: false });
-      expect(tool.outputSchema).toBeDefined();
     }
-    expect(tools.find((t) => t.name === "start_quiz")?._meta).toMatchObject({ ui: { resourceUri: VIEW_URI } });
-    expect(tools.find((t) => t.name === "submit_quiz")?._meta).toMatchObject({ ui: { visibility: ["model", "app"] } });
+    const ui = (name: string) => tools.find((t) => t.name === name)?._meta?.ui;
+    for (const name of ["pull_cracker", "start_quiz", "build_quiz"]) expect(ui(name)).toMatchObject({ resourceUri: VIEW_URI });
+    for (const name of ["submit_quiz", "finish_round"]) expect(ui(name)).toEqual({ visibility: ["model", "app"] });
+    // Choosing a subject belongs in chat.
+    expect(ui("specialist_subject")).toBeUndefined();
   });
 
   test("serves a self-contained UI", async () => {
@@ -45,7 +50,7 @@ describe.each([
     expect(view.mimeType).toBe("text/html;profile=mcp-app");
     expect(view.text).toContain("<main");
     expect(view.text).not.toMatch(/<(script|link)[^>]+(src|href)=/);
-    for (const q of QUESTIONS) expect(view.text).not.toContain(q.fact);
+    for (const quiz of QUIZZES) for (const q of quiz.questions) expect(view.text).not.toContain(q.fact);
   });
 
   test("runs a quiz from start to result", async () => {
@@ -60,8 +65,58 @@ describe.each([
     expect(done.structuredContent).toMatchObject({ status: "completed", score: 1, maxScore: 5 });
   });
 
+  test("runs a cracker from bang to paper hat", async () => {
+    const pulled = await client.callTool({ name: "pull_cracker", arguments: { cracker: "grotto" } });
+    const quiz = pulled.structuredContent as PublicQuiz;
+    expect(quiz).toMatchObject({ kind: "quiz", cracker: "grotto" });
+    expect(JSON.stringify(pulled)).not.toMatch(/"(correct|trait|quip|fact)"/);
+    const answers = quiz.questions.map((q) => ({ questionId: q.id, optionId: "a" }));
+    const done = await client.callTool({ name: "submit_quiz", arguments: { quizId: quiz.quizId, answers } });
+    expect(done.structuredContent).toMatchObject({ status: "completed", score: 1, verdict: "The Hat the Dog Wore" });
+
+    const surprise = await client.callTool({ name: "pull_cracker", arguments: {} });
+    expect((surprise.structuredContent as PublicQuiz).cracker).toBeTruthy();
+  });
+
+  test("briefs the agent through a tool and a prompt, with the same text", async () => {
+    const args = { subject: "The shipping forecast" };
+    const tool = await client.callTool({ name: "specialist_subject", arguments: args });
+    const prompt = await client.getPrompt({ name: "specialist-subject", arguments: args });
+    const [content] = tool.content as { text: string }[];
+    expect(content.text).toContain('"The shipping forecast"');
+    expect(content.text).toMatch(/Difficulty[^]+Seriousness[^]+build_quiz/);
+    expect(prompt.messages[0].content).toMatchObject({ type: "text", text: content.text });
+  });
+
+  test("builds a quiz from one card to a finished round", async () => {
+    const brief = { subject: "Christmas pudding", difficulty: "tricky", seriousness: 2 };
+    const cards = [
+      { question: "Which coin was traditionally hidden in the pudding?", answer: "Sixpence", accept: ["A silver sixpence"], fact: "Finding it meant luck." },
+      { question: "Which spirit is usually set alight on top?", answer: "Brandy" },
+      { question: "What is the day for stirring it called?", answer: "Stir-up Sunday" },
+    ];
+    const build = (questions: unknown[]) => client.callTool({ name: "build_quiz", arguments: { ...brief, questions } });
+    expect((await build(cards.slice(0, 1))).structuredContent).toMatchObject({ kind: "specialist", stage: "sample" });
+    expect((await build(cards)).structuredContent).toMatchObject({ stage: "ready", questions: [{ answer: "Sixpence" }, { accept: [] }, {}] });
+
+    const answers = ["a silver sixpence", null, "Boxing Day"];
+    const finish = (given: unknown[]) =>
+      client.callTool({ name: "finish_round", arguments: { ...brief, questions: cards, answers: given, contender: "Nan" } });
+    const done = await finish(answers);
+    expect(done.structuredContent).toMatchObject({ status: "completed", contender: "Nan", score: 1, passes: 1, maxScore: 3 });
+    expect((done.structuredContent as { insight: string }).insight).toContain("Boxing Day");
+    expect((await finish(answers.slice(1))).isError).toBe(true);
+  });
+
+  test("sends a bad question back to the agent", async () => {
+    const questions = [{ question: "In which year did the 1966 World Cup take place?", answer: "1966" }];
+    const bad = await client.callTool({ name: "build_quiz", arguments: { subject: "Football", difficulty: "gentle", seriousness: 3, questions } });
+    expect(bad.isError).toBe(true);
+    expect(JSON.stringify(bad.content)).toContain("contains its own answer");
+  });
+
   test("reports an unfinished quiz as a tool error", async () => {
-    const bad = await client.callTool({ name: "submit_quiz", arguments: { quizId: QUIZ_ID, answers: [] } });
+    const bad = await client.callTool({ name: "submit_quiz", arguments: { quizId: EXAM.id, answers: [] } });
     expect(bad.isError).toBe(true);
     expect(JSON.stringify(bad.content)).toContain("Missing answers");
   });

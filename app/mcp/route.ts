@@ -1,8 +1,8 @@
 import { createMcpHandler } from "mcp-handler";
-import { registerQuiz } from "@/lib/server";
+import { registerTools } from "@/lib/server";
 
-const mcp = createMcpHandler(registerQuiz, {
-  serverInfo: { name: "questionable-knowledge-quiz", version: "1.0.0" },
+const mcp = createMcpHandler(registerTools, {
+  serverInfo: { name: "christmas-crackers", version: "2.0.0" },
 });
 
 /** The endpoint is public and holds no user data, so any origin may call it. */
