@@ -1,7 +1,11 @@
 import { App, applyDocumentTheme, applyHostFonts, applyHostStyleVariables, type McpUiHostContext } from "@modelcontextprotocol/ext-apps";
 
 /** Everything the panels share: the link to the host, and a small DOM helper. */
-export const app = new App({ name: "christmas-crackers", version: "2.0.0" });
+export const app = new App(
+  { name: "christmas-crackers", version: "2.0.0" },
+  // Older hosts read this instead of the same list on the resource.
+  "fullscreen" in document.body.dataset ? { availableDisplayModes: ["inline", "fullscreen"] } : {},
+);
 
 const root = document.getElementById("app")!;
 
@@ -40,17 +44,22 @@ export async function shareContext(context: Context) {
   sending = false;
 }
 
+/** Sends a chat message as the user. Returns false if the host refuses. */
+export async function sayInChat(message: string): Promise<boolean> {
+  try {
+    return !(await app.sendMessage({ role: "user", content: [{ type: "text", text: message }] })).isError;
+  } catch (e) {
+    console.warn("The host did not take the message", e);
+    return false;
+  }
+}
+
 /** A button that speaks for the user in chat. If the host refuses, it tells the user what to type. */
 export function sayButton(label: string, message: string, className = ""): HTMLButtonElement {
   const button = el("button", { type: "button", className, textContent: label });
   button.onclick = async () => {
     button.disabled = true;
-    let sent = false;
-    try {
-      sent = !(await app.sendMessage({ role: "user", content: [{ type: "text", text: message }] })).isError;
-    } catch (e) {
-      console.warn("The host did not take the message", e);
-    }
+    const sent = await sayInChat(message);
     button.disabled = false;
     if (sent) return;
     document.querySelector(".say")?.remove();

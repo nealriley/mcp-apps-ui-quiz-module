@@ -3,6 +3,8 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { VIEW_HTML } from "./generated/view";
 import { CRACKER_NAMES, CRACKERS } from "./crackers";
+import { checkScenes, LAST_MINCE_PIE, MAX_SCENES, sceneSchema, type Film } from "./film";
+import { FILM_HTML } from "./generated/film";
 import { questionMasterGuide } from "./guide";
 import { EXAM, publicQuiz, type PublicQuiz, type Quiz } from "./quiz";
 import { scoreQuiz, SubmissionError } from "./score";
@@ -10,6 +12,7 @@ import { checkCards, DIFFICULTIES, MAX_ROUND, MIN_ROUND, scoreRound, type Deck }
 
 /** Hosts cache the UI by URI. Raise the version when the UI changes in a breaking way. */
 export const VIEW_URI = "ui://quiz/v2/app.html";
+export const FILM_URI = "ui://film/v1/app.html";
 
 const annotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 const securitySchemes = [{ type: "noauth" }];
@@ -84,8 +87,8 @@ const say = (text: string) => [{ type: "text" as const, text }];
 const problem = (text: string) => ({ isError: true, content: say(text) });
 
 /** `invoking` and `invoked` are the status lines ChatGPT shows. */
-const panelMeta = (invoking: string, invoked: string) => ({
-  ui: { resourceUri: VIEW_URI },
+const panelMeta = (invoking: string, invoked: string, resourceUri = VIEW_URI) => ({
+  ui: { resourceUri },
   securitySchemes,
   "openai/toolInvocation/invoking": invoking,
   "openai/toolInvocation/invoked": invoked,
@@ -108,6 +111,7 @@ const opened = (quiz: Quiz) => {
 export function registerTools(server: McpServer) {
   registerQuizzes(server);
   registerSpecialistSubject(server);
+  registerFilm(server);
 
   // The UI is one self-contained file, so it needs no outside domains.
   const ui = { csp: { connectDomains: [], resourceDomains: [] }, prefersBorder: true };
@@ -272,5 +276,49 @@ function registerSpecialistSubject(server: McpServer) {
       const result = scoreRound(rest, questions, answers, contender);
       return { structuredContent: result, content: say(`${result.message} Verdict: ${result.verdict}. ${result.insight}`) };
     },
+  );
+}
+
+function registerFilm(server: McpServer) {
+  registerAppTool(
+    server,
+    "play_film",
+    {
+      title: "Play a Christmas film",
+      description:
+        "Plays a short animated Christmas film that the user can click on and make choices in. With no input it plays The Last Mince Pie, a 30-second film. To make a new film, or to continue one, send a title and your own scenes: you write the script and the panel animates it. Keep it funny and family-friendly, with three to six scenes of one to three short lines, and a choice where the story turns. If a film panel is already open and offers you direct_film, use that instead, so the film carries on in the same panel.",
+      inputSchema: z.object({
+        title: z.string().trim().min(1).max(60).optional(),
+        scenes: z.array(sceneSchema).min(1).max(MAX_SCENES).optional().describe("Your script. Leave out for the built-in film"),
+      }),
+      outputSchema: z.object({ kind: z.literal("film"), title: z.string(), scenes: z.array(sceneSchema) }),
+      annotations,
+      _meta: panelMeta("Dimming the lights…", "Film ready", FILM_URI),
+    },
+    async ({ title, scenes }) => {
+      if (title && !scenes) return problem("A new film needs scenes. Send the title and scenes together, or neither to play the built-in film.");
+      const problems = scenes ? checkScenes(scenes) : [];
+      if (problems.length) return problem(`Fix these, then call play_film again with the whole script.\n${problems.join("\n")}`);
+      const film: Film = scenes ? { kind: "film", title: title ?? "A Christmas Film", scenes } : LAST_MINCE_PIE;
+      return {
+        structuredContent: film,
+        content: say(
+          `"${film.title}" is ready in its panel, and starts when the user presses play. Say so in one line and do not tell the story. You are the director. The panel tells you what the user clicks and chooses. When the user asks for a change or for what happens next, use the panel's direct_film tool if you have it. If you do not, call play_film with new scenes that carry the story on. Only if you know that no panel can be shown, tell the story in chat and offer its choices.`,
+        ),
+      };
+    },
+  );
+
+  const ui = {
+    csp: { connectDomains: [], resourceDomains: [] },
+    prefersBorder: true,
+    availableDisplayModes: ["inline" as const, "fullscreen" as const],
+  };
+  registerAppResource(
+    server,
+    "Film panel",
+    FILM_URI,
+    { description: "Plays animated films that the user and the agent can change", _meta: { ui } },
+    async () => ({ contents: [{ uri: FILM_URI, mimeType: RESOURCE_MIME_TYPE, text: FILM_HTML, _meta: { ui } }] }),
   );
 }

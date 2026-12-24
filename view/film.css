@@ -1,0 +1,31 @@
+/* A dark cinema in either theme. */
+.film {
+  color-scheme: dark;
+  --ink: #f6f1e7;
+  --soft: #b8b3c2;
+  --line: #4a4660;
+  --paper: #100f1a;
+  --accent: #f0c14b;
+  --on-accent: #2a1e02;
+  --tint: #2a2639;
+}
+.film main { max-width: 760px; padding: 12px; }
+.film.full main { max-width: min(1200px, calc((100vh - 230px) * 16 / 9)); }
+.film [hidden] { display: none; }
+.stage { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 12px; background: #0b1238; }
+.stage canvas { display: block; width: 100%; height: 100%; cursor: pointer; }
+.cast button { position: absolute; bottom: 12%; width: 17%; height: 46%; min-height: 0; padding: 0; border: 0; border-radius: 16px; background: none; transform: translateX(-50%); }
+.poster { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 16px; text-align: center; background: rgba(8, 9, 26, .5); }
+.poster h2 { font: 700 clamp(26px, 7vw, 46px)/1.1 Georgia, "Times New Roman", serif; text-shadow: 0 2px 16px #000a; overflow-wrap: anywhere; }
+.play { padding-inline: 28px; }
+.caption { min-height: 3.2em; margin-top: 12px; font-size: 18px; line-height: 1.45; text-align: center; text-wrap: balance; }
+.caption b { margin-right: 8px; color: var(--accent); }
+.caption b:empty { display: none; }
+.prompt { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; }
+.prompt:not(:empty) { margin-bottom: 14px; }
+.prompt .note { flex-basis: 100%; text-align: center; }
+.controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.controls button { min-width: 104px; font-weight: 400; font-size: 15px; }
+.film button:not(.main):not(:disabled):hover { border-color: var(--accent); }
+.film details { margin-top: 12px; padding-top: 10px; font-size: 14px; color: var(--soft); }
+.film ul { margin: 8px 0 0; padding-left: 20px; }

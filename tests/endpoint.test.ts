@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { DELETE, GET, OPTIONS, POST } from "../app/mcp/route";
 import { EXAM, type PublicQuiz } from "../lib/quiz";
 import { QUIZZES } from "../lib/score";
-import { VIEW_URI } from "../lib/server";
+import { FILM_URI, VIEW_URI } from "../lib/server";
 
 /** Set MCP_URL to run the same checks against a tunnel or a deployment. */
 const remote = process.env.MCP_URL;
@@ -32,20 +32,21 @@ describe.each([
   test("lists the tools with the metadata hosts need", async () => {
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual([
-      "build_quiz", "finish_round", "pull_cracker", "specialist_subject", "start_quiz", "submit_quiz",
+      "build_quiz", "finish_round", "play_film", "pull_cracker", "specialist_subject", "start_quiz", "submit_quiz",
     ]);
     for (const tool of tools) {
       expect(tool.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false, openWorldHint: false });
     }
     const ui = (name: string) => tools.find((t) => t.name === name)?._meta?.ui;
     for (const name of ["pull_cracker", "start_quiz", "build_quiz"]) expect(ui(name)).toMatchObject({ resourceUri: VIEW_URI });
+    expect(ui("play_film")).toMatchObject({ resourceUri: FILM_URI });
     for (const name of ["submit_quiz", "finish_round"]) expect(ui(name)).toEqual({ visibility: ["model", "app"] });
     // Choosing a subject belongs in chat.
     expect(ui("specialist_subject")).toBeUndefined();
   });
 
-  test("serves a self-contained UI", async () => {
-    const { contents } = await client.readResource({ uri: VIEW_URI });
+  test.each([VIEW_URI, FILM_URI])("serves %s as one self-contained file", async (uri) => {
+    const { contents } = await client.readResource({ uri });
     const [view] = contents as { mimeType?: string; text: string }[];
     expect(view.mimeType).toBe("text/html;profile=mcp-app");
     expect(view.text).toContain("<main");
@@ -115,6 +116,19 @@ describe.each([
     const bad = await client.callTool({ name: "build_quiz", arguments: { subject: "Football", difficulty: "gentle", seriousness: 3, questions } });
     expect(bad.isError).toBe(true);
     expect(JSON.stringify(bad.content)).toContain("contains its own answer");
+  });
+
+  test("plays the built-in film, or the agent's own", async () => {
+    const play = (args: object) => client.callTool({ name: "play_film", arguments: { ...args } });
+    expect((await play({})).structuredContent).toMatchObject({ kind: "film", title: "The Last Mince Pie" });
+
+    const scenes = [{ place: "rooftops", cast: [{ who: "robin", at: "left" }], lines: [{ who: "robin", text: "Mind the chimney." }] }];
+    expect((await play({ title: "Robin Up", scenes })).structuredContent).toMatchObject({ title: "Robin Up", scenes: [{ weather: "snow" }] });
+
+    const bad = await play({ title: "Robin Up", scenes: [{ ...scenes[0], then: "nowhere" }] });
+    expect(bad.isError).toBe(true);
+    expect(JSON.stringify(bad.content)).toContain("no scene has that id");
+    expect((await play({ title: "Only a title" })).isError).toBe(true);
   });
 
   test("reports an unfinished quiz as a tool error", async () => {
